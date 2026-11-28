@@ -1,63 +1,54 @@
-# Nails by Shebang – Premium Nail Salon Website
+# Nails by Shebang – Website
 
-A complete, professional, mobile-first website for **Nails by Shebang**.
+Live: https://mawelanoah.github.io/Shebang/
 
-**Live site:** https://mawelanoah.github.io/Shebang/
-
-Built with pure HTML5, CSS3 and vanilla JavaScript. Hosted on GitHub Pages.
-
----
+Premium static website for Nails by Shebang (Tshehlwaneng, Mashengwaneng).
 
 ## Features
 
-- Elegant burgundy & blush pink luxury design
-- Fully responsive (320px–desktop)
-- Smooth mobile hamburger navigation
-- Interactive service cards with exact prices
-- Service detail modal with option selection
-- Functional appointment booking form
-- Automatic price calculation
-- Form validation (required fields, no past dates)
-- WhatsApp booking integration with pre-filled messages
-- Floating WhatsApp button
-- Image gallery with lightbox
-- SEO metadata
+- Interactive services & exact prices (clickable options → booking form)
+- Clear **Confirm Booking Request** button with summary
+- WhatsApp booking (066 527 8180)
+- Image **placeholders** ready for your photos
+- Gallery with filters + lightbox
+- Customer reviews (device-local demo)
+- FAQ accordion
+- Shebang Beauty Assistant (rule-based FAQ chat)
+- Loyalty info section
+- Fully responsive
 
----
+## Uploading your photographs
 
-## Business Information
+Place files here (same names):
 
-| Detail | Value |
-|--------|-------|
-| Business name | Nails by Shebang |
-| Tagline | Beautiful nails. Beautiful confidence. |
-| WhatsApp | 066 527 8180 |
-| International | +27 66 527 8180 |
-| WhatsApp link | https://wa.me/27665278180 |
-| Location | Tshehlwaneng, Mashengwaneng |
-| Currency | South African Rand (ZAR) |
+| Path | Use |
+|------|-----|
+| `assets/images/home/home-hero.jpg` | Homepage hero |
+| `assets/images/about/about-us.jpg` | About section |
+| `assets/images/services/plain-set.jpg` | Plain Set card |
+| `assets/images/services/design-set.jpg` | Design Set card |
+| `assets/images/services/pedicure.jpg` | Pedicure card |
+| `assets/images/services/buff-shine.jpg` | Buff & Shine card |
+| `assets/images/gallery/nail-gallery-1.jpg` … `nail-gallery-6.jpg` | Gallery |
 
-### Services & Prices
+The site auto-loads images when the file exists at that path. No code change needed.
 
-**Plain Set** – Short R120 · Medium R150 · Long R180  
-**Design Set** – Short R200 · Medium R250 · Long R300  
-**Pedicure** – Plain R120 · French R150  
-**Buff and Shine** – Plain R50 · Design R100 · Soak Off R80  
+## Prices (do not change without owner approval)
 
----
+- **Plain Set:** Short R120 · Medium R150 · Long R180
+- **Design Set:** Short R200 · Medium R250 · Long R300
+- **Pedicure:** Plain R120 · French R150
+- **Buff and Shine:** Plain R50 · Design R100 · Soak Off R80
 
-## Project Structure
+## Phase 2 (needs backend)
 
-```
-Shebang/
-├── index.html
-├── css/style.css
-├── js/script.js
-└── README.md
-```
+- Permanent reviews & verified-only reviews
+- Real AI assistant (no API keys in frontend)
+- Owner dashboard (login, accept/reject bookings, gallery upload, prices)
+- Loyalty tracking
 
-Images are loaded from Unsplash CDN (replace with real salon photos when ready).
+Suggested: Supabase auth + database.
 
----
+## Tech
 
-**Beautiful nails. Beautiful confidence.**
+HTML5, CSS3, Vanilla JS. GitHub Pages. No build step.
