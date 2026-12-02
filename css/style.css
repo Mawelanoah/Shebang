@@ -43,7 +43,8 @@ button,input,select,textarea{font:inherit}
 .festive-banner{background:linear-gradient(90deg,var(--dark-wine),var(--burgundy),var(--dark-wine));color:#fff;text-align:center;padding:.55rem 1rem;font-size:.88rem;font-weight:500;letter-spacing:.02em}
 .festive-sparkle{color:var(--gold);margin:0 .4rem}
 .header{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(255,248,245,.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(101,13,36,.08);transition:.25s}
-body:has(.festive-banner) .header{top:36px}
+body:has(.festive-banner) .header,
+body.festive-on .header{top:36px}
 .header.scrolled{box-shadow:0 4px 18px rgba(73,8,23,.08)}
 .nav-container{max-width:1200px;margin:0 auto;padding:.75rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .logo-text{font-family:var(--font-serif);font-size:1.3rem;font-weight:600;color:var(--burgundy)}
@@ -58,7 +59,8 @@ body:has(.festive-banner) .header{top:36px}
 .hamburger.active span:nth-child(2){opacity:0}
 .hamburger.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 .hero{position:relative;min-height:88vh;min-height:88dvh;display:flex;align-items:center;padding-top:100px;overflow:hidden}
-.hero-bg{position:absolute;inset:0}
+.hero-bg{position:absolute;inset:0;z-index:0}
+.hero-bg img,.hero-image{width:100%;height:100%;object-fit:cover}
 .hero-image{width:100%;height:100%;object-fit:cover;object-position:center right}
 .hero-overlay{position:absolute;inset:0;background:linear-gradient(105deg,rgba(255,248,245,.94) 0%,rgba(255,248,245,.78) 42%,rgba(248,220,226,.25) 100%)}
 .hero-content{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:2rem 1.25rem;width:100%}
@@ -84,7 +86,7 @@ body:has(.festive-banner) .header{top:36px}
 .services-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.15rem}
 .service-card{background:var(--cream);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:.3s}
 .service-card:hover{transform:translateY(-5px);box-shadow:0 12px 36px rgba(73,8,23,.12)}
-.service-image{aspect-ratio:4/3;overflow:hidden}
+.service-image{aspect-ratio:4/3;overflow:hidden;background:var(--blush)}
 .service-image img{width:100%;height:100%;object-fit:cover;transition:transform .45s}
 .service-card:hover .service-image img{transform:scale(1.05)}
 .service-body{padding:1.15rem;display:flex;flex-direction:column;flex-grow:1}
@@ -100,7 +102,7 @@ body:has(.festive-banner) .header{top:36px}
 .filter-btn{padding:.4rem .9rem;border-radius:50px;border:1.5px solid var(--blush);background:var(--white);cursor:pointer;font-size:.85rem}
 .filter-btn.active,.filter-btn:hover{background:var(--burgundy);color:#fff;border-color:var(--burgundy)}
 .gallery-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem}
-.gallery-item{border:none;background:none;padding:0;cursor:pointer;border-radius:12px;overflow:hidden;aspect-ratio:1;box-shadow:var(--shadow)}
+.gallery-item{border:none;background:var(--blush);padding:0;cursor:pointer;border-radius:12px;overflow:hidden;aspect-ratio:1;box-shadow:var(--shadow)}
 .gallery-item img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
 .gallery-item:hover img{transform:scale(1.04)}
 .gallery-item.hidden{display:none}
@@ -204,7 +206,8 @@ body:has(.festive-banner) .header{top:36px}
   .services-grid,.why-grid{grid-template-columns:repeat(2,1fr)}
   .gallery-grid{grid-template-columns:repeat(3,1fr)}
   .booking-layout{grid-template-columns:1fr}
-  body:has(.festive-banner) .header{top:32px}
+  body:has(.festive-banner) .header,
+  body.festive-on .header{top:32px}
 }
 @media (max-width:768px){
   .hamburger{display:flex}
