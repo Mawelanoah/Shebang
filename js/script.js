@@ -26,48 +26,29 @@
   const navLinks = document.querySelectorAll('.nav-link');
 
   function toggleNav() {
+    if (!nav || !hamburger) return;
     const open = nav.classList.toggle('open');
     hamburger.classList.toggle('active', open);
     hamburger.setAttribute('aria-expanded', open);
     document.body.style.overflow = open ? 'hidden' : '';
   }
   if (hamburger) hamburger.addEventListener('click', toggleNav);
-  navLinks.forEach(l => l.addEventListener('click', () => { if (nav.classList.contains('open')) toggleNav(); }));
+  navLinks.forEach(l => l.addEventListener('click', () => { if (nav && nav.classList.contains('open')) toggleNav(); }));
   document.addEventListener('click', e => {
-    if (nav.classList.contains('open') && !nav.contains(e.target) && !hamburger.contains(e.target)) toggleNav();
+    if (nav && hamburger && nav.classList.contains('open') && !nav.contains(e.target) && !hamburger.contains(e.target)) toggleNav();
   });
-  window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 40), { passive: true });
+  if (header) window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 40), { passive: true });
 
   const sections = document.querySelectorAll('section[id]');
   window.addEventListener('scroll', () => {
-    const y = window.scrollY + 100;
-    sections.forEach(s => {
-      const link = document.querySelector('.nav-link[href="#' + s.id + '"]');
-      if (link && y >= s.offsetTop && y < s.offsetTop + s.offsetHeight) {
-        navLinks.forEach(l => l.classList.remove('active'));
-        link.classList.add('active');
-      }
+    let current = '';
+    sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) current = s.id; });
+    navLinks.forEach(l => {
+      l.classList.toggle('active', l.getAttribute('href') === '#' + current);
     });
   }, { passive: true });
 
-  document.querySelectorAll('a[href^="#"]').forEach(a => {
-    a.addEventListener('click', function (e) {
-      const id = this.getAttribute('href');
-      if (id === '#') return;
-      const t = document.querySelector(id);
-      if (t) { e.preventDefault(); window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 75, behavior: 'smooth' }); }
-    });
-  });
-
-  document.querySelectorAll('.img-placeholder[data-src]').forEach(el => {
-    const src = el.getAttribute('data-src');
-    if (!src) return;
-    const img = new Image();
-    img.onload = () => { el.classList.add('has-image'); el.style.backgroundImage = 'url(' + src + ')'; };
-    img.onerror = () => {};
-    img.src = src;
-  });
-
+  // --- Booking form ---
   const serviceSelect = document.getElementById('service');
   const optionSelect = document.getElementById('option');
   const priceDisplay = document.getElementById('price-display');
@@ -79,10 +60,17 @@
   const btnConfirm = document.getElementById('btn-confirm-booking');
   const bookingSuccess = document.getElementById('booking-success');
 
-  const today = new Date();
-  dateInput.min = today.toISOString().slice(0, 10);
+  // Prevent past dates
+  if (dateInput) {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    dateInput.min = yyyy + '-' + mm + '-' + dd;
+  }
 
   function populateOptions(key) {
+    if (!optionSelect || !priceDisplay) return;
     optionSelect.innerHTML = '<option value="">Select option</option>';
     optionSelect.disabled = !key;
     if (!key || !SERVICES[key]) { priceDisplay.textContent = 'R0'; return; }
@@ -90,19 +78,25 @@
       const opt = document.createElement('option');
       opt.value = o.label;
       opt.dataset.price = o.price;
-      opt.textContent = o.label + ' – R' + o.price;
+      opt.textContent = o.label + ' — R' + o.price;
       optionSelect.appendChild(opt);
     });
+    optionSelect.disabled = false;
+    priceDisplay.textContent = 'R0';
   }
+
   function updatePrice() {
-    const sel = optionSelect.options[optionSelect.selectedIndex];
-    priceDisplay.textContent = 'R' + (sel && sel.dataset.price ? sel.dataset.price : '0');
+    if (!optionSelect || !priceDisplay) return;
+    const opt = optionSelect.options[optionSelect.selectedIndex];
+    const p = opt && opt.dataset.price ? opt.dataset.price : '0';
+    priceDisplay.textContent = 'R' + p;
     updateSummaryIfReady();
   }
-  serviceSelect.addEventListener('change', () => { populateOptions(serviceSelect.value); updatePrice(); clearErr('service'); });
-  optionSelect.addEventListener('change', () => { updatePrice(); clearErr('option'); });
-  dateInput.addEventListener('change', () => { clearErr('date'); updateSummaryIfReady(); });
-  timeInput.addEventListener('change', () => { clearErr('time'); updateSummaryIfReady(); });
+
+  if (serviceSelect) serviceSelect.addEventListener('change', () => { populateOptions(serviceSelect.value); updatePrice(); clearErr('service'); });
+  if (optionSelect) optionSelect.addEventListener('change', () => { updatePrice(); clearErr('option'); });
+  if (dateInput) dateInput.addEventListener('change', () => { clearErr('date'); updateSummaryIfReady(); });
+  if (timeInput) timeInput.addEventListener('change', () => { clearErr('time'); updateSummaryIfReady(); });
 
   function clearErr(f) {
     const e = document.getElementById('error-' + f);
@@ -119,24 +113,26 @@
 
   function formatDate(iso) {
     if (!iso) return '';
-    return new Date(iso + 'T00:00:00').toLocaleDateString('en-ZA', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('en-ZA', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
   }
 
   function updateSummaryIfReady() {
-    const name = document.getElementById('full-name').value.trim();
-    const phone = document.getElementById('phone').value.trim();
-    const service = serviceSelect.value;
-    const option = optionSelect.value;
-    const date = dateInput.value;
-    const time = timeInput.value;
-    if (service && option && date && time) {
+    if (!bookingSummary || !summaryList) return;
+    const name = (document.getElementById('full-name') || {}).value || '';
+    const phone = (document.getElementById('phone') || {}).value || '';
+    const service = serviceSelect ? serviceSelect.value : '';
+    const option = optionSelect ? optionSelect.value : '';
+    const date = dateInput ? dateInput.value : '';
+    const time = timeInput ? timeInput.value : '';
+    if (name.trim() && phone.trim() && service && option && date && time) {
       const sName = SERVICES[service] ? SERVICES[service].name : service;
+      const price = priceDisplay ? priceDisplay.textContent : 'R0';
       summaryList.innerHTML =
-        (name ? '<li><span>Name</span><span>' + esc(name) + '</span></li>' : '') +
-        (phone ? '<li><span>Phone</span><span>' + esc(phone) + '</span></li>' : '') +
-        '<li><span>Service</span><span>' + esc(sName) + '</span></li>' +
-        '<li><span>Option</span><span>' + esc(option) + '</span></li>' +
-        '<li><span>Price</span><span>' + esc(priceDisplay.textContent) + '</span></li>' +
+        '<li><span>Name</span><span>' + esc(name.trim()) + '</span></li>' +
+        '<li><span>WhatsApp</span><span>' + esc(phone.trim()) + '</span></li>' +
+        '<li><span>Service</span><span>' + esc(sName) + ' — ' + esc(option) + '</span></li>' +
+        '<li><span>Price</span><span>' + esc(price) + '</span></li>' +
         '<li><span>Date</span><span>' + esc(formatDate(date)) + '</span></li>' +
         '<li><span>Time</span><span>' + esc(time) + '</span></li>';
       bookingSummary.hidden = false;
@@ -144,82 +140,73 @@
   }
 
   function esc(s) {
-    const d = document.createElement('div');
-    d.textContent = s;
-    return d.innerHTML;
+    return String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
   }
 
   function validate() {
     let ok = true;
-    const name = document.getElementById('full-name').value.trim();
-    const phone = document.getElementById('phone').value.trim();
+    const name = (document.getElementById('full-name') || {}).value || '';
+    const phone = (document.getElementById('phone') || {}).value || '';
     ['name','phone','service','option','date','time'].forEach(clearErr);
-    if (!name) { showErr('name', 'Please enter your full name.'); ok = false; }
-    if (!phone) { showErr('phone', 'Please enter your WhatsApp number.'); ok = false; }
-    else if (phone.replace(/\D/g, '').length < 9) { showErr('phone', 'Enter a valid number.'); ok = false; }
-    if (!serviceSelect.value) { showErr('service', 'Select a service.'); ok = false; }
-    if (!optionSelect.value) { showErr('option', 'Select an option.'); ok = false; }
-    if (!dateInput.value) { showErr('date', 'Choose a date.'); ok = false; }
-    else {
-      const d = new Date(dateInput.value + 'T00:00:00');
-      const t = new Date(); t.setHours(0,0,0,0);
-      if (d < t) { showErr('date', 'Choose today or a future date.'); ok = false; }
-    }
-    if (!timeInput.value) { showErr('time', 'Choose a time.'); ok = false; }
+    if (!name.trim()) { showErr('name', 'Please enter your full name'); ok = false; }
+    if (!phone.trim() || phone.replace(/\D/g,'').length < 9) { showErr('phone', 'Enter a valid WhatsApp number'); ok = false; }
+    if (!serviceSelect || !serviceSelect.value) { showErr('service', 'Select a service'); ok = false; }
+    if (!optionSelect || !optionSelect.value) { showErr('option', 'Select an option'); ok = false; }
+    if (!dateInput || !dateInput.value) { showErr('date', 'Select a date'); ok = false; }
+    else if (dateInput.value < dateInput.min) { showErr('date', 'Please choose a future date'); ok = false; }
+    if (!timeInput || !timeInput.value) { showErr('time', 'Select a time'); ok = false; }
     return ok;
   }
 
-  let submitting = false;
-  bookingForm.addEventListener('submit', e => {
+  if (bookingForm) bookingForm.addEventListener('submit', e => {
     e.preventDefault();
-    if (submitting) return;
-    if (!validate()) { bookingSummary.hidden = true; return; }
+    if (!validate()) return;
     updateSummaryIfReady();
-    bookingSummary.hidden = false;
-
+    if (btnConfirm) {
+      btnConfirm.disabled = true;
+      btnConfirm.textContent = 'Opening WhatsApp…';
+    }
     const name = document.getElementById('full-name').value.trim();
     const phone = document.getElementById('phone').value.trim();
     const sKey = serviceSelect.value;
     const option = optionSelect.value;
-    const price = priceDisplay.textContent;
     const date = dateInput.value;
     const time = timeInput.value;
-    const notes = document.getElementById('notes').value.trim();
+    const notes = (document.getElementById('notes') || {}).value || '';
     const sName = SERVICES[sKey] ? SERVICES[sKey].name : sKey;
-
-    let msg = 'Hello Nails by Shebang! I would like to request an appointment.\n\n';
-    msg += '*Name:* ' + name + '\n*Phone:* ' + phone + '\n*Service:* ' + sName + '\n*Option:* ' + option + '\n*Price:* ' + price + '\n';
-    msg += '*Preferred Date:* ' + formatDate(date) + '\n*Preferred Time:* ' + time + '\n';
-    if (notes) msg += '*Notes:* ' + notes + '\n';
-    msg += '\nPlease confirm availability. Thank you!';
-
-    submitting = true;
-    btnConfirm.disabled = true;
-    btnConfirm.textContent = 'Opening WhatsApp...';
-    bookingSuccess.hidden = false;
-
-    const url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
-    window.open(url, '_blank', 'noopener,noreferrer');
-
+    const price = priceDisplay ? priceDisplay.textContent : 'R0';
+    let msg = 'Hello Nails by Shebang!%0A%0A*Booking Request*%0A' +
+      'Name: ' + encodeURIComponent(name) + '%0A' +
+      'WhatsApp: ' + encodeURIComponent(phone) + '%0A' +
+      'Service: ' + encodeURIComponent(sName + ' — ' + option) + '%0A' +
+      'Price: ' + encodeURIComponent(price) + '%0A' +
+      'Preferred date: ' + encodeURIComponent(formatDate(date)) + '%0A' +
+      'Preferred time: ' + encodeURIComponent(time);
+    if (notes.trim()) msg += '%0ANotes: ' + encodeURIComponent(notes.trim());
+    msg += '%0A%0APlease confirm if this time is available. Thank you!';
+    const url = 'https://wa.me/' + WA + '?text=' + msg;
+    window.open(url, '_blank');
+    if (bookingSuccess) bookingSuccess.hidden = false;
     setTimeout(() => {
-      submitting = false;
-      btnConfirm.disabled = false;
-      btnConfirm.textContent = 'Confirm Booking Request';
+      if (btnConfirm) { btnConfirm.disabled = false; btnConfirm.textContent = 'Confirm Booking Request'; }
     }, 2500);
   });
 
+  // --- Service modal ---
   const modal = document.getElementById('service-modal');
   const modalTitle = document.getElementById('modal-title');
   const modalOptions = document.getElementById('modal-options');
   const modalPrice = document.getElementById('modal-price');
-  let curService = null, curOption = null;
+  const modalBookBtn = document.getElementById('modal-book-btn');
+  let curService = null;
+  let curOption = null;
 
   function openModal(key, preOpt) {
     const s = SERVICES[key];
-    if (!s) return;
+    if (!s || !modal) return;
     curService = key; curOption = null;
-    modalTitle.textContent = s.name;
-    modalOptions.innerHTML = '';
+    if (modalTitle) modalTitle.textContent = s.name;
+    if (modalOptions) modalOptions.innerHTML = '';
     s.options.forEach(o => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -228,46 +215,50 @@
       if (preOpt && o.label === preOpt) {
         b.classList.add('selected');
         curOption = o;
-        modalPrice.textContent = 'R' + o.price;
+        if (modalPrice) modalPrice.textContent = 'R' + o.price;
       }
       b.addEventListener('click', () => {
         modalOptions.querySelectorAll('.modal-option').forEach(x => x.classList.remove('selected'));
         b.classList.add('selected');
         curOption = o;
-        modalPrice.textContent = 'R' + o.price;
+        if (modalPrice) modalPrice.textContent = 'R' + o.price;
       });
-      modalOptions.appendChild(b);
+      if (modalOptions) modalOptions.appendChild(b);
     });
-    if (!preOpt) modalPrice.textContent = 'R0';
+    if (!preOpt && modalPrice) modalPrice.textContent = 'R0';
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
   }
   function closeModal() {
-    modal.hidden = true;
+    if (modal) modal.hidden = true;
     document.body.style.overflow = '';
   }
-  modal.querySelectorAll('[data-close-modal]').forEach(el => el.addEventListener('click', closeModal));
-  document.getElementById('modal-book-btn').addEventListener('click', () => {
-    if (!curService || !curOption) { alert('Please select an option.'); return; }
-    serviceSelect.value = curService;
-    populateOptions(curService);
-    optionSelect.value = curOption.label;
-    updatePrice();
+  if (modal) modal.querySelectorAll('[data-close-modal]').forEach(el => el.addEventListener('click', closeModal));
+  if (modalBookBtn) modalBookBtn.addEventListener('click', () => {
+    if (!curService || !curOption) return;
+    if (serviceSelect) {
+      serviceSelect.value = curService;
+      populateOptions(curService);
+      if (optionSelect) optionSelect.value = curOption.label;
+      updatePrice();
+    }
     closeModal();
-    document.getElementById('booking').scrollIntoView({ behavior: 'smooth' });
+    const booking = document.getElementById('booking');
+    if (booking) booking.scrollIntoView({ behavior: 'smooth' });
   });
 
-  document.querySelectorAll('.service-prices li').forEach(li => {
-    li.addEventListener('click', e => {
-      e.stopPropagation();
-      const card = li.closest('.service-card');
-      openModal(card.dataset.service, li.dataset.option);
-    });
-  });
   document.querySelectorAll('.btn-book-service').forEach(btn => {
     btn.addEventListener('click', () => openModal(btn.dataset.service));
   });
+  document.querySelectorAll('.service-prices li').forEach(li => {
+    li.addEventListener('click', () => {
+      const card = li.closest('.service-card');
+      if (!card) return;
+      openModal(card.dataset.service, li.dataset.option);
+    });
+  });
 
+  // Gallery filter + lightbox (real images)
   document.querySelectorAll('.filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -280,52 +271,74 @@
   });
 
   const lightbox = document.getElementById('lightbox');
-  const lightboxBody = document.getElementById('lightbox-body');
+  const lightboxImage = document.getElementById('lightbox-image');
   let lbIndex = 0;
   const galleryItems = Array.from(document.querySelectorAll('.gallery-item'));
 
+  function visibleGallery() {
+    return galleryItems.filter(g => !g.classList.contains('hidden'));
+  }
+
   function openLb(i) {
-    lbIndex = i;
-    const item = galleryItems[i];
-    const ph = item.querySelector('.img-placeholder');
-    lightboxBody.innerHTML = '';
-    const clone = ph.cloneNode(true);
-    lightboxBody.appendChild(clone);
+    const visible = visibleGallery();
+    if (!visible.length || !lightbox) return;
+    lbIndex = ((i % visible.length) + visible.length) % visible.length;
+    const item = visible[lbIndex];
+    const src = item.dataset.full || (item.querySelector('img') && item.querySelector('img').src);
+    if (lightboxImage && src) {
+      lightboxImage.src = src;
+      lightboxImage.alt = (item.querySelector('img') && item.querySelector('img').alt) || 'Nail design';
+    }
     lightbox.hidden = false;
     document.body.style.overflow = 'hidden';
   }
-  function closeLb() { lightbox.hidden = true; document.body.style.overflow = ''; }
-  galleryItems.forEach((item, i) => item.addEventListener('click', () => openLb(i)));
-  lightbox.querySelectorAll('[data-close-lightbox]').forEach(el => el.addEventListener('click', closeLb));
-  document.getElementById('lightbox-prev').addEventListener('click', () => openLb((lbIndex - 1 + galleryItems.length) % galleryItems.length));
-  document.getElementById('lightbox-next').addEventListener('click', () => openLb((lbIndex + 1) % galleryItems.length));
+  function closeLb() {
+    if (lightbox) lightbox.hidden = true;
+    document.body.style.overflow = '';
+  }
+  galleryItems.forEach((item) => {
+    item.addEventListener('click', () => {
+      const visible = visibleGallery();
+      openLb(visible.indexOf(item));
+    });
+  });
+  if (lightbox) {
+    lightbox.querySelectorAll('[data-close-lightbox]').forEach(el => el.addEventListener('click', closeLb));
+    const prev = document.getElementById('lightbox-prev');
+    const next = document.getElementById('lightbox-next');
+    if (prev) prev.addEventListener('click', () => openLb(lbIndex - 1));
+    if (next) next.addEventListener('click', () => openLb(lbIndex + 1));
+  }
   document.addEventListener('keydown', e => {
-    if (lightbox.hidden) return;
+    if (!lightbox || lightbox.hidden) return;
     if (e.key === 'Escape') closeLb();
-    if (e.key === 'ArrowLeft') document.getElementById('lightbox-prev').click();
-    if (e.key === 'ArrowRight') document.getElementById('lightbox-next').click();
+    if (e.key === 'ArrowLeft') openLb(lbIndex - 1);
+    if (e.key === 'ArrowRight') openLb(lbIndex + 1);
   });
 
+  // --- Reviews (localStorage demo) ---
   const reviewForm = document.getElementById('review-form');
   const reviewsList = document.getElementById('reviews-list');
   const noReviews = document.getElementById('no-reviews');
-  let rating = 0;
-
-  document.querySelectorAll('#star-rating .star').forEach(star => {
-    star.addEventListener('click', () => {
-      rating = +star.dataset.value;
-      document.getElementById('review-rating').value = rating;
-      document.querySelectorAll('#star-rating .star').forEach(s => s.classList.toggle('active', +s.dataset.value <= rating));
-    });
-  });
+  const starRating = document.getElementById('star-rating');
+  const reviewRating = document.getElementById('review-rating');
+  const STORAGE_KEY = 'shebang_reviews_v1';
 
   function loadReviews() {
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem('shebang_reviews') || '[]'); } catch (e) {}
-    reviewsList.querySelectorAll('.review-card').forEach(c => c.remove());
-    if (!list.length) { noReviews.hidden = false; return; }
-    noReviews.hidden = true;
-    list.slice().reverse().forEach(r => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function saveReviews(arr) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  }
+  function renderReviews() {
+    if (!reviewsList) return;
+    const arr = loadReviews();
+    reviewsList.innerHTML = '';
+    if (!arr.length) {
+      reviewsList.innerHTML = '<p class="no-reviews" id="no-reviews">No reviews yet. Share your experience after your visit.</p>';
+      return;
+    }
+    arr.slice().reverse().forEach(r => {
       const card = document.createElement('div');
       card.className = 'review-card';
       card.innerHTML = '<div class="stars">' + '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) + '</div>' +
@@ -335,39 +348,59 @@
       reviewsList.appendChild(card);
     });
   }
-  loadReviews();
-
-  reviewForm.addEventListener('submit', e => {
+  if (starRating) {
+    starRating.querySelectorAll('.star').forEach(star => {
+      star.addEventListener('click', () => {
+        const v = parseInt(star.dataset.value, 10);
+        if (reviewRating) reviewRating.value = v;
+        starRating.querySelectorAll('.star').forEach(s => {
+          s.classList.toggle('active', parseInt(s.dataset.value, 10) <= v);
+        });
+      });
+    });
+  }
+  if (reviewForm) reviewForm.addEventListener('submit', e => {
     e.preventDefault();
-    const name = document.getElementById('review-name').value.trim();
-    const text = document.getElementById('review-text').value.trim();
-    if (!name || !text || rating < 1) { alert('Please add name, rating and review.'); return; }
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem('shebang_reviews') || '[]'); } catch (err) {}
-    list.push({ name, text, rating, date: new Date().toLocaleDateString('en-ZA') });
-    localStorage.setItem('shebang_reviews', JSON.stringify(list));
+    const name = (document.getElementById('review-name') || {}).value || '';
+    const text = (document.getElementById('review-text') || {}).value || '';
+    const rating = parseInt((reviewRating || {}).value || '0', 10);
+    if (!name.trim() || !text.trim() || rating < 1) {
+      alert('Please enter your name, rating and review.');
+      return;
+    }
+    const arr = loadReviews();
+    arr.push({ name: name.trim(), text: text.trim(), rating: rating, date: new Date().toLocaleDateString('en-ZA') });
+    saveReviews(arr);
     reviewForm.reset();
-    rating = 0;
-    document.querySelectorAll('#star-rating .star').forEach(s => s.classList.remove('active'));
-    loadReviews();
+    if (reviewRating) reviewRating.value = '0';
+    if (starRating) starRating.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+    renderReviews();
   });
+  renderReviews();
 
+  // --- Assistant ---
   const asstToggle = document.getElementById('assistant-toggle');
   const asstPanel = document.getElementById('assistant-panel');
   const asstClose = document.getElementById('assistant-close');
-  const asstMsgs = document.getElementById('assistant-messages');
   const asstForm = document.getElementById('assistant-form');
   const asstInput = document.getElementById('assistant-input');
+  const asstMessages = document.getElementById('assistant-messages');
 
-  asstToggle.addEventListener('click', () => { asstPanel.hidden = !asstPanel.hidden; });
-  asstClose.addEventListener('click', () => { asstPanel.hidden = true; });
+  function toggleAsst(show) {
+    if (!asstPanel) return;
+    if (typeof show === 'boolean') asstPanel.hidden = !show;
+    else asstPanel.hidden = !asstPanel.hidden;
+  }
+  if (asstToggle) asstToggle.addEventListener('click', () => toggleAsst());
+  if (asstClose) asstClose.addEventListener('click', () => toggleAsst(false));
 
   function addMsg(text, who) {
+    if (!asstMessages) return;
     const d = document.createElement('div');
     d.className = 'assistant-msg ' + who;
     d.textContent = text;
-    asstMsgs.appendChild(d);
-    asstMsgs.scrollTop = asstMsgs.scrollHeight;
+    asstMessages.appendChild(d);
+    asstMessages.scrollTop = asstMessages.scrollHeight;
   }
 
   function answer(q) {
@@ -397,12 +430,22 @@
     addMsg(answer(q), 'bot');
   }
 
-  asstForm.addEventListener('submit', e => {
+  if (asstForm) asstForm.addEventListener('submit', e => {
     e.preventDefault();
-    const q = asstInput.value.trim();
-    asstInput.value = '';
-    handleQ(q);
+    const q = (asstInput || {}).value || '';
+    if (asstInput) asstInput.value = '';
+    handleQ(q.trim());
   });
-  document.querySelectorAll('.quick-q').forEach(b => b.addEventListener('click', () => handleQ(b.dataset.q)));
+  document.querySelectorAll('.quick-q').forEach(b => b.addEventListener('click', () => handleQ(b.dataset.q || '')));
+
+  // Fade-in on scroll
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('visible'); });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.fade-in').forEach(el => io.observe(el));
+  } else {
+    document.querySelectorAll('.fade-in').forEach(el => el.classList.add('visible'));
+  }
 
 })();
